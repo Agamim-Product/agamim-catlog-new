@@ -180,9 +180,19 @@
 
   /* ---------- top bar ---------- */
   // the app's own buttons still do the work: notices, help, reset, sign-out, add a repository
+  // (its admin page has no such buttons, so from there the action happens on the home page)
   function press(text) {
-    var b = $$("header.no-print button, header.no-print a").filter(function (x) { return ((x.getAttribute("aria-label") || "") + x.textContent).indexOf(text) >= 0; })[0];
-    if (b) b.click();
+    function find() {
+      return $$("header.no-print button, header.no-print a").filter(function (x) { return ((x.getAttribute("aria-label") || "") + x.textContent).indexOf(text) >= 0; })[0];
+    }
+    var b = find();
+    if (b) { b.click(); return; }
+    location.hash = "#/";
+    var left = 40;
+    (function again() {
+      b = find();
+      if (b) b.click(); else if (left--) setTimeout(again, 50);
+    })();
   }
   function drawBar() {
     var admin = isAdmin(), name = person();
@@ -242,14 +252,29 @@
 
   /* ---------- pages ---------- */
   var page = null, on = "";
+  var PICTURES = { "db-oref-base": "./repo-geography.svg" }; // a repository without its own picture gets the icon
   function home(d) {
     page.innerHTML = '<section class="nl-hero"><div class="nl-w"><p class="nl-hello">שלום ' + esc(person().split(/\s+/)[0]) + '</p><span class="nl-dash"></span><h1>מה תרצו לדעת?</h1><p class="nl-lead">חפשו מאגר או טבלה בשורת החיפוש למעלה, או בחרו מאגר מהרשימה</p>' +
       (d ? '<div class="nl-chips"><span><b>' + d.lakes.length + "</b>מאגרים</span><span><b>" + d.tables.length + "</b>טבלאות</span><span>עודכן " + day(d.updated) + "</span></div>" : "") + '</div></section><div class="nl-w">' +
       (d ? '<ul class="nl-cards">' + d.lakes.map(function (k) {
-        return '<li><a class="nl-card" href="#/catalog"><span class="nl-pic" aria-hidden="true">' + DB + "</span><span class=\"nl-card-in\"><b>" + DB + esc(k.name) + "</b><span>" + esc(k.tables.map(function (t) { return t.name; }).join(", ")) + "</span><small><span>" + k.tables.length + " טבלאות</span><span>" + esc(k.owners.join(", ")) + "</span></small></span></a></li>";
+        return '<li><a class="nl-card" href="#/catalog"><span class="nl-pic" aria-hidden="true">' + (PICTURES[k.db] ? '<img src="' + PICTURES[k.db] + '" alt="">' : DB) + "</span><span class=\"nl-card-in\"><b>" + DB + esc(k.name) + "</b><span>" + esc(k.tables.map(function (t) { return t.name; }).join(", ")) + "</span><small><span>" + k.tables.length + " טבלאות</span><span>" + esc(k.owners.join(", ")) + "</span></small></span></a></li>";
       }).join("") + "</ul>" : '<p class="nl-mut nl-pad" role="alert">שגיאה בטעינה</p>') +
       '<div class="dr-row">' + MISSING + '<p><b>לא מצאתם את מה שחיפשתם?</b> ספרו לנו מה חסר</p><button type="button" class="nl-btn nl-btn--pill dr-open">' + ASK + "</button></div></div>";
     $(".dr-open", page).addEventListener("click", function () { DR.open("", this); });
+  }
+
+  var WELCOME = "agamim-welcome";
+  if (sessionStorage.getItem(WELCOME)) html.classList.add("nl-enter"); // the same background from the first moment, so the page does not flash
+  /* Right after signing in: the three logos and the name, then a fade into the home page. It never blocks anything. */
+  function welcome(stay) {
+    var w = document.createElement("div");
+    w.className = "nl-welcome " + (stay ? "nl-welcome--wait" : "nl-welcome--out");
+    w.dir = "rtl";
+    w.setAttribute("aria-hidden", "true");
+    w.innerHTML = '<div class="nl-logos">' + ["pakar-logo.svg", "agamim-logo.png", "agamim-emblem.png"].map(function (f) { return '<span class="nl-tile"><img src="./' + f + '" alt=""></span>'; }).join("") + "</div>" +
+      '<svg viewBox="0 0 520 92">' + ["M68 14V34Q68 48 82 48H246Q260 48 260 62V78", "M260 14V78", "M452 14V34Q452 48 438 48H274Q260 48 260 62V78"].map(function (d) { return '<path pathLength="1" d="' + d + '"/>'; }).join("") + '<circle cx="260" cy="84" r="6"/></svg><p>מפעל הנתונים הלאומי</p>';
+    document.body.appendChild(w);
+    if (!stay) w.addEventListener("animationend", function (e) { if (e.target === w) w.remove(); });
   }
 
   /* The sign-in page looks like the new site's, but nothing here goes to Microsoft and no password is asked. */
@@ -267,8 +292,12 @@
         // the name comes with the account, so the old "welcome" form is not needed: an invented person stands in
         if (!person()) localStorage.setItem("agamim-profile-v1", JSON.stringify({ name: "דנה כהן", role: "ראש צוות נתונים", rank: "סרן", hierarchy: "HFC", endDate: "2027-06-30" }));
         sessionStorage.setItem("auth", JSON.stringify({ signedIn: true, role: b.getAttribute("data-role") }));
-        location.hash = "#/";
-        location.reload(); // the app reads the sign-in when it starts
+        sessionStorage.setItem(WELCOME, "1");
+        welcome(true); // an empty cover while the page reloads; the logos come in after it
+        setTimeout(function () {
+          location.hash = "#/";
+          location.reload(); // the app reads the sign-in when it starts
+        }, 350);
       });
     });
   }
@@ -320,6 +349,7 @@
       login();
       return;
     }
+    if (sessionStorage.getItem(WELCOME)) { sessionStorage.removeItem(WELCOME); welcome(false); html.classList.remove("nl-enter"); }
     drawBar();
     var isHome = r.path === "/", isList = r.path === "/admin" && !(r.p.get("view") === "runs" && isAdmin());
     var tab = r.p.get("tab") || "tables";
