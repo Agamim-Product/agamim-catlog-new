@@ -30,7 +30,7 @@ for (const [name, path, role] of PAGES) {
 }
 
 test("accessibility: login", async ({ page }) => {
-  await page.goto("/#/login");
+  await page.goto("/?look=old#/login");
   await page.locator(".splash").click({ timeout: 3000 }).catch(() => {});
   await expect(page.getByRole("button", { name: "כניסה", exact: true })).toBeVisible();
   expect(await scan(page)).toEqual([]);

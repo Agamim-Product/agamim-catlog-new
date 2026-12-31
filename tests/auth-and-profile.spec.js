@@ -3,7 +3,7 @@ const { signIn } = require("./helpers");
 
 test.describe("login and first-visit profile", () => {
   test("a new visitor sees the login first, not the profile form", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/?look=old");
     await expect(page.getByPlaceholder("name@org")).toBeVisible();
     await expect(page.locator("#agamim-onboarding")).toHaveCount(0);
   });

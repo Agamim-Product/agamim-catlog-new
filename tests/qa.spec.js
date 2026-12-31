@@ -63,7 +63,7 @@ test.describe("logos", () => {
   });
 
   test("login screen shows the three logos large, with no white tile", async ({ page }) => {
-    await page.goto("/#/login");
+    await page.goto("/?look=old#/login");
     await page.locator(".splash").click({ timeout: 3000 }).catch(() => {});
     await expect(page.getByRole("button", { name: "כניסה", exact: true })).toBeVisible();
     expectLogos(await logosIn(page, "aside"), 56);
@@ -133,7 +133,7 @@ test("no console errors or failed requests on any page", async ({ page }) => {
 test.describe("phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  for (const [name, path] of [...ROUTES, ["login", "/#/login"]]) {
+  for (const [name, path] of [...ROUTES, ["login", "/?look=old#/login"]]) {
     test(`${name} fits the screen without horizontal scrolling`, async ({ page }) => {
       if (name !== "login") await signIn(page);
       await page.goto(path);

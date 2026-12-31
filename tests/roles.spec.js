@@ -47,7 +47,7 @@ test.describe("portal admin", () => {
 test.describe("signing in with each demo account", () => {
   for (const [who, role] of [["מנהל פורטל", "user"], ["צרכן נתונים", "consumer"]]) {
     test(`"${who}" gets the ${role} role`, async ({ page }) => {
-      await page.goto("/#/login");
+      await page.goto("/?look=old#/login");
       await page.locator(".splash").click({ timeout: 3000 }).catch(() => {});
       await page.getByRole("button", { name: who, exact: true }).click();
       await page.getByRole("button", { name: "כניסה", exact: true }).click();

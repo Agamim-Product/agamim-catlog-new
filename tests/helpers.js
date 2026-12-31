@@ -11,16 +11,18 @@ const PROFILE = {
 /**
  * Starts the page already signed in (the app keeps its sign-in in sessionStorage under "auth").
  * Pass { profile: false } to leave the first-visit profile unset.
+ * The older suites describe the previous look, which stays available with ?look=old. Pass { look: "new" } for the default one.
  */
-async function signIn(page, { profile = true, role = "user" } = {}) {
+async function signIn(page, { profile = true, role = "user", look = "old" } = {}) {
   await page.addInitScript(
-    ({ withProfile, p, r }) => {
+    ({ withProfile, p, r, l }) => {
+      if (l === "old") localStorage.setItem("agamim-look", "old");
       sessionStorage.setItem("auth", JSON.stringify({ signedIn: true, role: r }));
       if (withProfile && !localStorage.getItem("agamim-profile-v1")) {
         localStorage.setItem("agamim-profile-v1", JSON.stringify(p));
       }
     },
-    { withProfile: profile, p: PROFILE, r: role }
+    { withProfile: profile, p: PROFILE, r: role, l: look }
   );
 }
 

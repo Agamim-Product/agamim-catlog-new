@@ -31,7 +31,24 @@ These controls are hidden in the browser, which is a demo convenience and not se
 Admin choices (open / blocked, locally added datasets) are kept in the browser's `localStorage`.
 The originally blocked dataset (2) has its complete synthetic files in `data/consumer/unlocked/`; they are used only when an admin opens it.
 
-## Look and feel
+## Requests for missing data (DC-26)
+
+- "בקשת נתונים חדשים" is a row on the home page, and a button in the search box when nothing is found. It opens a short form.
+- A search that finds nothing is counted when the person presses Enter, presses the button or stops typing for 3 seconds,
+  except for data the catalog has, simple typos and searches with a filter.
+- Portal admins read the ranked list in "ניהול הקטלוג" (user menu), tab "נתונים חסרים".
+
+The form, counting and list are in `data-requests.js`. Requests, searches and marks stay in this browser's `localStorage`
+next to invented example data; "איפוס הדגמה" clears them. A real deployment needs a server for storing, counting and access checks,
+and approval from Privacy and Information Security.
+
+## The new look
+
+`new-look.js` and `new-look.css` draw a new sign-in page (no password, not connected to Microsoft), top bar, home page and "ניהול הקטלוג" over the app; the other pages keep their content
+under the new bar. The previous look is still there: open `?look=old` (remembered in this browser), and `?look=new` to go back.
+DC-26 exists only in the new look.
+
+## Look and feel (previous look)
 
 The Home Front Command style lives in `theme-oref.css`, `theme-oref-2.css` and `theme-oref.js` (loaded after the app),
 plus `add-dataset.css` and `onboarding.css`. The compiled app in `assets/` is only patched for the consumer account,
