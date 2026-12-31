@@ -68,6 +68,13 @@ test("the user menu reaches the app's own actions", async ({ page }) => {
   await expect(page.locator("#nl-bar")).toHaveCount(0);
 });
 
+test("the first repository has its own picture", async ({ page }) => {
+  await open(page);
+  const img = page.locator(".nl-card .nl-pic img");
+  await expect(img).toHaveCount(1);
+  await expect.poll(() => img.evaluate((i) => i.naturalWidth)).toBeGreaterThan(0);
+});
+
 test("a data consumer has no admin entries", async ({ page }) => {
   await open(page, "/#/", "consumer");
   await page.locator(".nl-avatar").click();
@@ -107,4 +114,45 @@ test("sign-in: one button, no password field, no outside links; both demo roles 
     await page.evaluate(() => { sessionStorage.removeItem("auth"); location.hash = "#/login"; });
     await expect(page.locator(".nl-login")).toBeVisible();
   }
+});
+
+test("the bar's actions also work from the admin page", async ({ page }) => {
+  await open(page, "/#/admin?tab=missing");
+  await page.getByRole("button", { name: "הודעות מערכת" }).click();
+  await expect(page.getByRole("dialog")).toContainText("התראות");
+  await page.keyboard.press("Escape");
+  await page.goto("/#/admin?tab=notices");
+  await page.getByRole("button", { name: "הצגת ההודעות" }).click();
+  await expect(page.getByRole("dialog")).toContainText("התראות");
+  await page.keyboard.press("Escape");
+  for (const [name, sees] of [["עזרה", "[role=dialog]"], ["הוספת מאגר", "#agm-drawer"]]) {
+    await page.goto("/#/admin");
+    await menu(page, name);
+    await expect(page.locator(sees).first()).toBeVisible();
+    await page.reload();
+  }
+  await page.goto("/#/admin");
+  await page.evaluate(() => localStorage.setItem("agamim-data-requests-v1", "{}"));
+  await menu(page, "איפוס הדגמה");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("agamim-data-requests-v1")).catch(() => "wait")).toBeNull();
+});
+
+test("signing out works from the admin page", async ({ page }) => {
+  await open(page, "/#/admin?tab=missing");
+  await menu(page, "התנתקות");
+  await expect(page.locator(".nl-login")).toBeVisible();
+});
+
+test("signing in shows the welcome once: three logos and the name, then it fades and never blocks", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "התחברות עם חשבון Microsoft 365" }).click();
+  await expect(page.locator("#nl-bar")).toBeVisible();
+  const w = page.locator(".nl-welcome");
+  await expect(w).toHaveText("מפעל הנתונים הלאומי");
+  await expect(w.locator("img")).toHaveCount(3);
+  await page.locator("#nl-q").click({ timeout: 1000 }); // usable underneath
+  await expect(w).toHaveCount(0, { timeout: 5000 });
+  await page.reload();
+  await expect(page.locator("#nl-bar")).toBeVisible();
+  await expect(w).toHaveCount(0);
 });
